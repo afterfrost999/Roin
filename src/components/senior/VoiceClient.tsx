@@ -120,22 +120,30 @@ export function VoiceClient() {
   const mode = (searchParams.get("mode") === "recommend" ? "recommend" : "ask") satisfies VoiceMode;
   const { status, transcript, startListening } = useSpeechInput();
   const { speak } = useTextToSpeech();
+
   const [stepId, setStepId] = useState<RecommendStepId>("work");
   const [previousWork, setPreviousWork] = useState("");
   const [healthLimit, setHealthLimit] = useState("");
   const [preferredTime, setPreferredTime] = useState("");
   const [isSubmittingRecommendation, setIsSubmittingRecommendation] = useState(false);
+
   const isRecommendMode = mode === "recommend";
   const currentStep = recommendSteps[stepId];
-  const visibleStepOrder = healthLimit === "특별히 아픈 곳 없음" ? ["work", "health", "time"] : recommendStepOrder;
+
+  const visibleStepOrder =
+      healthLimit === "특별히 아픈 곳 없음"
+          ? ["work", "health", "time"]
+          : recommendStepOrder;
+
   const currentStepNumber = Math.max(1, visibleStepOrder.indexOf(stepId) + 1);
   const totalStepCount = visibleStepOrder.length;
+
   const stepSpeech = useMemo(
-    () =>
-      `${currentStep.title}. ${currentStep.question} ${currentStep.choices
-        .map((choice) => choice.speakLabel)
-        .join(". ")}.`,
-    [currentStep],
+      () =>
+          `${currentStep.title}. ${currentStep.question} ${currentStep.choices
+              .map((choice) => choice.speakLabel)
+              .join(". ")}.`,
+      [currentStep],
   );
 
   async function requestAnswer(spokenText: string) {
@@ -152,6 +160,7 @@ export function VoiceClient() {
         preferredTime,
       }),
     });
+
     const payload = (await response.json()) as VoiceJobHelperResponse;
 
     if (payload.ok) {
@@ -182,6 +191,7 @@ export function VoiceClient() {
       }
 
       const choice = currentStep.choices[Number(event.key) - 1];
+
       if (choice) {
         void handleRecommendChoice(choice);
       }
@@ -228,6 +238,7 @@ export function VoiceClient() {
     }
 
     setIsSubmittingRecommendation(true);
+
     const savedProfileResponse = await fetch("/api/senior/profile", {
       method: "POST",
       headers: {
@@ -249,6 +260,7 @@ export function VoiceClient() {
           name: string;
         };
       };
+
       if (profilePayload.profile) {
         sessionStorage.setItem("senior-profile", JSON.stringify(profilePayload.profile));
       }
@@ -267,6 +279,7 @@ export function VoiceClient() {
         preferredTime: nextAnswers.preferredTime,
       }),
     });
+
     const payload = (await response.json()) as VoiceJobHelperResponse;
 
     if (payload.ok) {
@@ -279,107 +292,135 @@ export function VoiceClient() {
 
   if (isRecommendMode) {
     return (
-      <SeniorLayout>
-        <Link className="inline-flex items-center gap-2 text-[19px] font-black text-[#1f6f4a]" href="/senior">
-          <ArrowLeft aria-hidden="true" size={24} strokeWidth={3} />
-          처음으로
-        </Link>
+        <SeniorLayout>
+          <Link
+              className="inline-flex items-center gap-2 text-[19px] font-black text-[#3ACBA7]"
+              href="/senior"
+          >
+            <ArrowLeft aria-hidden="true" size={24} strokeWidth={3} />
+            처음으로
+          </Link>
 
-        <section className="mt-5 rounded-[32px] bg-white px-6 py-7 shadow-xl shadow-emerald-950/10">
-          <div className="flex items-center justify-between gap-4">
-            <p className="text-[20px] font-black text-[#1f6f4a]">내 조건 상담</p>
-            <p className="rounded-full bg-[#eaf4ea] px-4 py-2 text-[18px] font-black text-[#1f6f4a]">
-              {currentStepNumber}/{totalStepCount}
+          <section className="mt-5 rounded-[32px] bg-white px-6 py-7 shadow-xl shadow-emerald-950/10">
+            <div className="flex items-center justify-between gap-4">
+              <p className="text-[20px] font-black text-[#3ACBA7]">내 조건 상담</p>
+
+              <p className="rounded-full bg-[#E8FBF6] px-4 py-2 text-[18px] font-black text-[#3ACBA7]">
+                {currentStepNumber}/{totalStepCount}
+              </p>
+            </div>
+
+            <div className="mt-5 h-3 rounded-full bg-[#e3ede4]">
+              <div
+                  className="h-3 rounded-full bg-[#3ACBA7] transition-all"
+                  style={{ width: `${Math.round((currentStepNumber / totalStepCount) * 100)}%` }}
+              />
+            </div>
+
+            <h1 className="mt-8 text-[34px] font-black leading-tight">
+              {currentStep.title}
+            </h1>
+
+            <p className="mt-5 text-[24px] font-black leading-relaxed">
+              {currentStep.question}
             </p>
-          </div>
-          <div className="mt-5 h-3 rounded-full bg-[#e3ede4]">
-            <div
-              className="h-3 rounded-full bg-[#1f6f4a] transition-all"
-              style={{ width: `${Math.round((currentStepNumber / totalStepCount) * 100)}%` }}
-            />
-          </div>
 
-          <h1 className="mt-8 text-[34px] font-black leading-tight">{currentStep.title}</h1>
-          <p className="mt-5 text-[24px] font-black leading-relaxed">{currentStep.question}</p>
-          <p className="mt-3 text-[19px] font-bold leading-relaxed text-[#526157]">
-            버튼을 누르거나 키보드 숫자 1, 2를 눌러도 됩니다.
-          </p>
+            <p className="mt-3 text-[19px] font-bold leading-relaxed text-[#526157]">
+              버튼을 누르거나 키보드 숫자 1, 2를 눌러도 됩니다.
+            </p>
 
-          <div className="mt-7 grid gap-4">
-            {currentStep.choices.map((choice) => (
-              <button
-                className="grid min-h-[92px] grid-cols-[56px_1fr] items-center gap-4 rounded-[24px] border-2 border-[#dbe8dc] bg-white p-4 text-left shadow-md shadow-emerald-950/5 transition active:scale-[0.99] disabled:opacity-60"
-                disabled={isSubmittingRecommendation}
-                key={choice.label}
-                onClick={() => void handleRecommendChoice(choice)}
-                type="button"
-              >
-                <span className="flex size-14 items-center justify-center rounded-2xl bg-[#1f6f4a] text-[25px] font-black text-white">
+            <div className="mt-7 grid gap-4">
+              {currentStep.choices.map((choice) => (
+                  <button
+                      className="grid min-h-[92px] grid-cols-[56px_1fr] items-center gap-4 rounded-[24px] border-2 border-[#BDEFE4] bg-white p-4 text-left shadow-md shadow-emerald-950/5 transition active:scale-[0.99] disabled:opacity-60"
+                      disabled={isSubmittingRecommendation}
+                      key={choice.label}
+                      onClick={() => void handleRecommendChoice(choice)}
+                      type="button"
+                  >
+                <span className="flex size-14 items-center justify-center rounded-2xl bg-[#3ACBA7] text-[25px] font-black text-white">
                   {choice.label.slice(0, 2).replace("번", "")}
                 </span>
-                <span className="text-[24px] font-black leading-tight">
+
+                    <span className="text-[24px] font-black leading-tight">
                   {choice.label.replace(/^\d번\s*/, "")}
                 </span>
-              </button>
-            ))}
-          </div>
-          <button
-            className="mt-6 flex min-h-[64px] w-full items-center justify-center gap-2 rounded-[20px] bg-[#eaf4ea] text-[21px] font-black text-[#1f6f4a]"
-            onClick={() => speak(stepSpeech)}
-            type="button"
-          >
-            <Volume2 aria-hidden="true" size={26} strokeWidth={3} />
-            질문 다시 듣기
-          </button>
-          {isSubmittingRecommendation ? (
-            <p className="mt-5 flex items-center justify-center gap-2 text-[20px] font-black text-[#1f6f4a]">
-              <CheckCircle2 aria-hidden="true" size={24} strokeWidth={3} />
-              맞는 공고를 찾고 있습니다
-            </p>
-          ) : null}
-        </section>
-      </SeniorLayout>
+                  </button>
+              ))}
+            </div>
+
+            <button
+                className="mt-6 flex min-h-[64px] w-full items-center justify-center gap-2 rounded-[20px] bg-[#E8FBF6] text-[21px] font-black text-[#3ACBA7]"
+                onClick={() => speak(stepSpeech)}
+                type="button"
+            >
+              <Volume2 aria-hidden="true" size={26} strokeWidth={3} />
+              질문 다시 듣기
+            </button>
+
+            {isSubmittingRecommendation ? (
+                <p className="mt-5 flex items-center justify-center gap-2 text-[20px] font-black text-[#3ACBA7]">
+                  <CheckCircle2 aria-hidden="true" size={24} strokeWidth={3} />
+                  맞는 공고를 찾고 있습니다
+                </p>
+            ) : null}
+          </section>
+        </SeniorLayout>
     );
   }
 
   return (
       <SeniorLayout>
-      <Link className="inline-flex items-center gap-2 text-[19px] font-black text-[#1f6f4a]" href="/senior">
-        <ArrowLeft aria-hidden="true" size={24} strokeWidth={3} />
-        처음으로
-      </Link>
+        <Link
+            className="inline-flex items-center gap-2 text-[19px] font-black text-[#3ACBA7]"
+            href="/senior"
+        >
+          <ArrowLeft aria-hidden="true" size={24} strokeWidth={3} />
+          처음으로
+        </Link>
 
-      <div className="mt-5 rounded-[32px] bg-white px-6 py-8 shadow-xl shadow-emerald-950/10">
-        <h1 className="text-[34px] font-black leading-tight">
-          어려운 공고는
-          <br />
-          말로 물어보세요
-        </h1>
-        <p className="mt-5 text-[22px] font-bold leading-relaxed text-[#526157]">
-          신청 조건, 몸에 무리가 되는 일, 전화해야 할 곳을 쉽게 설명해드립니다.
-        </p>
+        <div className="mt-5 rounded-[32px] bg-white px-6 py-8 shadow-xl shadow-emerald-950/10">
+          <h1 className="text-[34px] font-black leading-tight">
+            어려운 공고는
+            <br />
+            말로 물어보세요
+          </h1>
 
-        <div className="my-8 flex justify-center">
-          <div className="flex h-32 w-32 items-center justify-center rounded-full bg-[#fff3df] text-[#f36b21]">
-            <Mic aria-hidden="true" size={56} strokeWidth={3} />
-          </div>
-        </div>
-        <p className="text-center text-[24px] font-black">현재 상태: {statusText[status]}</p>
-        {transcript ? (
-          <p className="mt-4 rounded-2xl bg-[#eef8ed] p-4 text-[22px] font-bold leading-relaxed">
-            {transcript}
+          <p className="mt-5 text-[22px] font-bold leading-relaxed text-[#526157]">
+            신청 조건, 몸에 무리가 되는 일, 전화해야 할 곳을 쉽게 설명해드립니다.
           </p>
-        ) : null}
-        <div className="mt-8 grid gap-5">
-          <VoiceButton disabled={status !== "idle"} label={status === "idle" ? "말하기 시작" : statusText[status]} onClick={handleStart} />
-          <BigButton href="/senior" variant="secondary">
+
+          <div className="my-8 flex justify-center">
+            <div className="flex h-32 w-32 items-center justify-center rounded-full bg-[#D3FCF6] text-[#3ACBA7]">
+              <Mic aria-hidden="true" size={56} strokeWidth={3} />
+            </div>
+          </div>
+
+          <p className="text-center text-[24px] font-black">
+            현재 상태: {statusText[status]}
+          </p>
+
+          {transcript ? (
+              <p className="mt-4 rounded-2xl bg-[#E8FBF6] p-4 text-[22px] font-bold leading-relaxed">
+                {transcript}
+              </p>
+          ) : null}
+
+          <div className="mt-8 grid gap-5">
+            <VoiceButton
+                disabled={status !== "idle"}
+                label={status === "idle" ? "말하기 시작" : statusText[status]}
+                onClick={handleStart}
+            />
+
+            <BigButton href="/senior" variant="secondary">
             <span className="flex items-center gap-3">
               <Home aria-hidden="true" size={28} strokeWidth={3} />
               처음으로
             </span>
-          </BigButton>
+            </BigButton>
+          </div>
         </div>
-      </div>
-    </SeniorLayout>
+      </SeniorLayout>
   );
 }
